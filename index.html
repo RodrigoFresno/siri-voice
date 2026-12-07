@@ -206,7 +206,8 @@ function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);g
 let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 function makeProgram(fragment){let program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));return program}
 function bindProgram(program){gl.useProgram(program);let at=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0)}
-const fsVoice=fs.replace('float env=cos(1.5707963*min(abs(.9*p.x),1.));env*=env;','float env=1.0;').slice(0,fs.lastIndexOf('void main(){'))+`void main(){vec2 fc=gl_FragCoord.xy;vec2 p=(fc-vec2(iRes.x*.5,iRes.y*.5))/(iRes.y*.5);vec2 wp=vec2(p.x,-p.y)/max(uWaveScale,.1);vec3 col=waveCol(wp,iTime,1.0)+waveCol(wp,iTime,7.0)*.24;col*=uWaveAmp;col=pow(max(col,vec3(0.0)),vec3(1.0/1.2));col=min(col,vec3(1.0));gl_FragColor=vec4(col,1.0);}`;\nlet pr,orbPr,voicePr;try{pr=makeProgram(fs);voicePr=makeProgram(fsVoice);orbPr=makeProgram(`precision highp float;
+const fsVoice=fs.replace('float env=cos(1.5707963*min(abs(.9*p.x),1.));env*=env;','float env=1.0;').slice(0,fs.lastIndexOf('void main(){'))+`void main(){vec2 fc=gl_FragCoord.xy;vec2 p=(fc-vec2(iRes.x*.5,iRes.y*.5))/(iRes.y*.5);vec2 wp=vec2(p.x,-p.y)/max(uWaveScale,.1);vec3 col=waveCol(wp,iTime,1.0)+waveCol(wp,iTime,7.0)*.24;col*=uWaveAmp;col=pow(max(col,vec3(0.0)),vec3(1.0/1.2));col=min(col,vec3(1.0));gl_FragColor=vec4(col,1.0);}`;
+let pr,orbPr,voicePr;try{pr=makeProgram(fs);voicePr=makeProgram(fsVoice);orbPr=makeProgram(`precision highp float;
 uniform vec2 iResolution;
 uniform float iTime;
 uniform float uVoiceSpread;
@@ -399,7 +400,32 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
 function resize(){let d=Math.min(devicePixelRatio||1,2);let w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}}new ResizeObserver(resize).observe(cv);resize();
 let start=performance.now();
-function frame(now){resize();audio();let w=cv.width,h=cv.height,t=(now-start)/1000;if(activeMode==='dots'){bindProgram(orbPr);gl.uniform2f(ou.res,w,h);gl.uniform1f(ou.time,t);gl.uniform1f(ou.spread,dotSpread);gl.uniform3f(ou.bands,voice[0],voice[1],voice[2]);gl.uniform1f(ou.energy,voice[3]);gl.uniform2f(ou.center,w*.5,h*.5);gl.uniform1f(ou.radius,Math.max(1,Math.min(w,h)*1.55));gl.drawArrays(gl.TRIANGLES,0,3)}else{bindProgram(voicePr);gl.uniform2f(vu.res,w,h);gl.uniform1f(vu.time,t);gl.uniform3f(vu.voice,voice[0],voice[1],voice[2]);gl.uniform1f(vu.energy,voice[3]);gl.uniform1f(vu.wave,waveOn?p.wv:0.0);gl.uniform1f(vu.ws,p.ws);gl.uniform1f(vu.waveHue,waveHue*0.01745329252);gl.drawArrays(gl.TRIANGLES,0,3)}gl.uniform2f(u.res,w,h);gl.uniform2f(u.half,w*p.hx*p.scale,w*p.hy*p.scale);gl.uniform2f(u.center,w*p.px,h*(1-p.py));gl.uniform1f(u.corner,Math.min(w*p.hy*p.cr*p.scale,w*p.hx*p.scale,h*p.hy*p.scale));gl.uniform1f(u.time,t);gl.uniform1f(u.band,p.band*p.scale);gl.uniform1f(u.dome,p.dome);gl.uniform1f(u.ab,p.ab);gl.uniform1f(u.dark,p.td);gl.uniform1f(u.b0,p.b0);gl.uniform1f(u.b1,p.b1);gl.uniform1f(u.edge,p.eb);gl.uniform1f(u.wave,waveOn?p.wv:0);gl.uniform1f(u.ws,p.ws);gl.uniform1f(u.zoom,p.zoom);gl.uniform1f(u.scale,p.scale);gl.uniform1f(u.blur,p.blur*4);gl.uniform3f(u.voice,voice[0],voice[1],voice[2]);gl.uniform1f(u.energy,voice[3]);gl.uniform1f(u.waveHue,waveHue*0.01745329252);gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(now){
+ resize();audio();
+ let w=cv.width,h=cv.height,t=(now-start)/1000;
+ if(activeMode==='dots'){
+  bindProgram(orbPr);
+  gl.uniform2f(ou.res,w,h);
+  gl.uniform1f(ou.time,t);
+  gl.uniform1f(ou.spread,dotSpread);
+  gl.uniform3f(ou.bands,voice[0],voice[1],voice[2]);
+  gl.uniform1f(ou.energy,voice[3]);
+  gl.uniform2f(ou.center,w*.5,h*.5);
+  gl.uniform1f(ou.radius,Math.max(1,Math.min(w,h)*1.55));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ }else{
+  bindProgram(voicePr);
+  gl.uniform2f(vu.res,w,h);
+  gl.uniform1f(vu.time,t);
+  gl.uniform3f(vu.voice,voice[0],voice[1],voice[2]);
+  gl.uniform1f(vu.energy,voice[3]);
+  gl.uniform1f(vu.wave,waveOn?p.wv:0.0);
+  gl.uniform1f(vu.ws,p.ws);
+  gl.uniform1f(vu.waveHue,waveHue*0.01745329252);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ }
+ requestAnimationFrame(frame);
+}
 window.addEventListener('beforeunload',stopMic);
 })();
 </script></body></html>
