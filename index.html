@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#10121b">
 <meta name="description" content="Experiência Liquid Glass interativa com ondas luminosas reativas à voz.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,10 +15,10 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050710;color:#f4f6ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overscroll-behavior:none}
-#stage{position:absolute;inset:0;background:#000;touch-action:none}
+#stage{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#20283b 0%,#111726 38%,#050710 76%,#03040a 100%);touch-action:none}
 #gl{width:100%;height:100%;display:block;touch-action:none}
-#stage:after{display:none}
-.topbar{display:none}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,#03040a88 100%)}
+.topbar{position:fixed;top:calc(17px + env(safe-area-inset-top));left:19px;right:19px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:5;text-shadow:0 1px 15px #000}
 .brand{font-size:11px;font-weight:800;letter-spacing:.08em;color:#e9f4ff;opacity:.72}
 .brand span{background:linear-gradient(90deg,#83edff,#c3a7ff 55%,#ff9fcf);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mode-switch{position:relative;z-index:2;left:auto;top:auto;transform:none;display:flex;align-self:flex-start;gap:3px;padding:4px;margin:0 0 12px;border:1px solid #ffffff22;border-radius:13px;background:#101725b8;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 5px 24px #0006}
@@ -60,7 +60,7 @@ input[type=range]{width:100%;height:16px;margin:0;accent-color:#9edbff;touch-act
 .wave-color-row{display:flex;align-items:center;gap:12px}
 .wave-color-row .control{flex:1;min-width:0}
 .wave-color-reset{flex:0 0 auto;padding:9px 12px;border-radius:10px}
-.credit{display:none}
+.credit{position:fixed;z-index:4;left:0;right:0;bottom:calc(4px + env(safe-area-inset-bottom));text-align:center;font-size:8px;letter-spacing:.04em;color:#b9c6d477;pointer-events:none;text-shadow:0 1px 8px #000}
 .meterline{display:flex;align-items:center;gap:8px;margin:10px 0 5px}
 .meterline span{font-size:8px;letter-spacing:.14em;color:#c1cce0}
 .meter{height:4px;background:#ffffff1c;border-radius:5px;flex:1;overflow:hidden}
@@ -206,8 +206,7 @@ function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,src);g
 let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 function makeProgram(fragment){let program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));return program}
 function bindProgram(program){gl.useProgram(program);let at=gl.getAttribLocation(program,'aPos');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0)}
-const fsVoice=fs.replace('float env=cos(1.5707963*min(abs(.9*p.x),1.));env*=env;','float env=1.0;').slice(0,fs.lastIndexOf('void main(){'))+`void main(){vec2 fc=gl_FragCoord.xy;vec2 p=(fc-vec2(iRes.x*.5,iRes.y*.5))/(iRes.y*.5);vec2 wp=vec2(p.x,-p.y)/max(uWaveScale,.1);vec3 col=waveCol(wp,iTime,1.0)+waveCol(wp,iTime,7.0)*.24;col*=uWaveAmp;col=pow(max(col,vec3(0.0)),vec3(1.0/1.2));col=min(col,vec3(1.0));gl_FragColor=vec4(col,1.0);}`;
-let pr,orbPr,voicePr;try{pr=makeProgram(fs);voicePr=makeProgram(fsVoice);orbPr=makeProgram(`precision highp float;
+let pr,orbPr;try{pr=makeProgram(fs);orbPr=makeProgram(`precision highp float;
 uniform vec2 iResolution;
 uniform float iTime;
 uniform float uVoiceSpread;
@@ -316,10 +315,10 @@ void main(){
 }`);}catch(e){state.textContent='SHADER ERROR';alert(e.message);return}
 bindProgram(pr);
 const U=n=>gl.getUniformLocation(pr,n),u={res:U('iRes'),half:U('uHalf'),center:U('uCenter'),time:U('iTime'),corner:U('uCorner'),band:U('uBand'),dome:U('uDome'),ab:U('uAberration'),dark:U('uTopDarken'),b0:U('uBlack0'),b1:U('uBlack1'),edge:U('uEdgeBleed'),wave:U('uWaveAmp'),ws:U('uWaveScale'),zoom:U('uZoom'),scale:U('uScale'),blur:U('uBlur'),voice:U('uVoice'),energy:U('uEnergy'),waveHue:U('uWaveHue'),bg:U('iBg')};
-const VU=n=>gl.getUniformLocation(voicePr,n),vu={res:VU('iRes'),time:VU('iTime'),voice:VU('uVoice'),energy:VU('uEnergy'),wave:VU('uWaveAmp'),ws:VU('uWaveScale'),waveHue:VU('uWaveHue')};\nconst OU=n=>gl.getUniformLocation(orbPr,n),ou={res:OU('iResolution'),time:OU('iTime'),spread:OU('uVoiceSpread'),bands:OU('uVoiceBands'),energy:OU('uVoiceEnergy'),center:OU('uCenter'),radius:OU('uRadius'),bg:OU('iBg')};
+const OU=n=>gl.getUniformLocation(orbPr,n),ou={res:OU('iResolution'),time:OU('iTime'),spread:OU('uVoiceSpread'),bands:OU('uVoiceBands'),energy:OU('uVoiceEnergy'),center:OU('uCenter'),radius:OU('uRadius'),bg:OU('iBg')};
 let tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(u.bg,0);gl.useProgram(orbPr);gl.uniform1i(ou.bg,0);gl.useProgram(pr);
 let W=1,H=1,photoAspect=1;
-function makeGradient(darkness=55){let c=document.createElement('canvas');c.width=900;c.height=1600;let x=c.getContext('2d');x.fillStyle='#000000';x.fillRect(0,0,c.width,c.height);return c}
+function makeGradient(darkness=55){let c=document.createElement('canvas');c.width=900;c.height=1600;let x=c.getContext('2d');let g=x.createLinearGradient(0,0,900,1600);g.addColorStop(0,'#62636a');g.addColorStop(.42,'#34363d');g.addColorStop(1,'#15161b');x.fillStyle=g;x.fillRect(0,0,900,1600);let rg=x.createRadialGradient(450,650,40,450,650,850);rg.addColorStop(0,'rgba(205,211,224,.20)');rg.addColorStop(1,'rgba(10,11,15,0)');x.fillStyle=rg;x.fillRect(0,0,900,1600);let shade=Math.max(0,(darkness-35)/110);x.fillStyle='rgba(0,0,0,'+shade.toFixed(3)+')';x.fillRect(0,0,900,1600);return c}
 function uploadImage(img){let c=document.createElement('canvas');c.width=900;c.height=1600;let x=c.getContext('2d');let ar=img.width/img.height,tar=c.width/c.height,sx=0,sy=0,sw=img.width,sh=img.height;if(ar>tar){sw=img.height*tar;sx=(img.width-sw)/2}else{sh=img.width/tar;sy=(img.height-sh)/2}x.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)}
 function setBg(c){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)}
 let p={scale:1,px:.5,py:.48,hx:.37,hy:.25,cr:1,zoom:1.02,band:170,dome:.4,ab:10,blur:1.8,td:.93,b0:-1,b1:-.01,eb:.11,wv:1.9,ws:.85,gain:2.8,bg:55};
@@ -400,32 +399,7 @@ function endPointer(e){pointers.delete(e.pointerId);if(pointers.size<2)pinch=nul
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
 function resize(){let d=Math.min(devicePixelRatio||1,2);let w=Math.max(1,Math.round(innerWidth*d)),h=Math.max(1,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}}new ResizeObserver(resize).observe(cv);resize();
 let start=performance.now();
-function frame(now){
- resize();audio();
- let w=cv.width,h=cv.height,t=(now-start)/1000;
- if(activeMode==='dots'){
-  bindProgram(orbPr);
-  gl.uniform2f(ou.res,w,h);
-  gl.uniform1f(ou.time,t);
-  gl.uniform1f(ou.spread,dotSpread);
-  gl.uniform3f(ou.bands,voice[0],voice[1],voice[2]);
-  gl.uniform1f(ou.energy,voice[3]);
-  gl.uniform2f(ou.center,w*.5,h*.5);
-  gl.uniform1f(ou.radius,Math.max(1,Math.min(w,h)*1.55));
-  gl.drawArrays(gl.TRIANGLES,0,3);
- }else{
-  bindProgram(voicePr);
-  gl.uniform2f(vu.res,w,h);
-  gl.uniform1f(vu.time,t);
-  gl.uniform3f(vu.voice,voice[0],voice[1],voice[2]);
-  gl.uniform1f(vu.energy,voice[3]);
-  gl.uniform1f(vu.wave,waveOn?p.wv:0.0);
-  gl.uniform1f(vu.ws,p.ws);
-  gl.uniform1f(vu.waveHue,waveHue*0.01745329252);
-  gl.drawArrays(gl.TRIANGLES,0,3);
- }
- requestAnimationFrame(frame);
-}
+function frame(now){resize();audio();let w=cv.width,h=cv.height,t=(now-start)/1000;if(activeMode==='dots'){bindProgram(orbPr);gl.uniform2f(ou.res,w,h);gl.uniform1f(ou.time,t);gl.uniform1f(ou.spread,dotSpread);gl.uniform3f(ou.bands,voice[0],voice[1],voice[2]);gl.uniform1f(ou.energy,voice[3]);gl.uniform2f(ou.center,w*p.px,h*(1-p.py));gl.uniform1f(ou.radius,Math.max(1,Math.min(w*p.hx*p.scale,h*p.hy*p.scale)));gl.drawArrays(gl.TRIANGLES,0,3)}else{bindProgram(pr);gl.uniform2f(u.res,w,h);gl.uniform2f(u.half,w*p.hx*p.scale,w*p.hy*p.scale);gl.uniform2f(u.center,w*p.px,h*(1-p.py));gl.uniform1f(u.corner,Math.min(w*p.hy*p.cr*p.scale,w*p.hx*p.scale,h*p.hy*p.scale));gl.uniform1f(u.time,t);gl.uniform1f(u.band,p.band*p.scale);gl.uniform1f(u.dome,p.dome);gl.uniform1f(u.ab,p.ab);gl.uniform1f(u.dark,p.td);gl.uniform1f(u.b0,p.b0);gl.uniform1f(u.b1,p.b1);gl.uniform1f(u.edge,p.eb);gl.uniform1f(u.wave,waveOn?p.wv:0);gl.uniform1f(u.ws,p.ws);gl.uniform1f(u.zoom,p.zoom);gl.uniform1f(u.scale,p.scale);gl.uniform1f(u.blur,p.blur*4);gl.uniform3f(u.voice,voice[0],voice[1],voice[2]);gl.uniform1f(u.energy,voice[3]);gl.uniform1f(u.waveHue,waveHue*0.01745329252);gl.drawArrays(gl.TRIANGLES,0,3)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 window.addEventListener('beforeunload',stopMic);
 })();
 </script></body></html>
